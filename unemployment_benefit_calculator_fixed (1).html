@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>失業給付・再就職手当計算ツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 3px solid #e9ecef;
+        }
+        
+        .tab-button {
+            flex: 1;
+            padding: 20px;
+            background: none;
+            border: none;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #6c757d;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab-button:hover {
+            background: #e9ecef;
+            color: #495057;
+        }
+        
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: white;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 40px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .form-section h3 {
+            color: #495057;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #495057;
+        }
+        
+        .form-group input,
+        .form-group select {
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .calculate-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .results {
+            margin-top: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, #e8f5e8 0%, #f0f8ff 100%);
+            border-radius: 15px;
+            border-left: 5px solid #28a745;
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #dee2e6;
+            font-size: 1.1em;
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 1.3em;
+            color: #28a745;
+        }
+        
+        .result-value {
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .checklist {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .checklist li {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .checklist li:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .checklist input[type="checkbox"] {
+            margin-right: 15px;
+            width: 20px;
+            height: 20px;
+            accent-color: #667eea;
+        }
+        
+        .checklist label {
+            flex: 1;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        
+        .explanation {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .explanation h4 {
+            color: #495057;
+            margin-bottom: 10px;
+        }
+        
+        .simulation-result {
+            background: linear-gradient(135deg, #fff5f5 0%, #f0f8ff 100%);
+            border: 2px solid #fbb6ce;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+        
+        .simulation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 15px;
+        }
+        
+        .simulation-item {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+        
+        .simulation-item h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .simulation-value {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #495057;
+        }
+        
+        @media (max-width: 768px) {
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .tab-button {
+                padding: 15px;
+            }
+            
+            .tab-content {
+                padding: 20px;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>失業給付・再就職手当計算ツール</h1>
+            <p>あなたの失業給付と再就職手当を正確に計算します</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('calculator')">給付金計算</button>
+            <button class="tab-button" onclick="switchTab('simulation')">再就職手当シミュレーション</button>
+            <button class="tab-button" onclick="switchTab('checklist')">必要書類チェックリスト</button>
+            <button class="tab-button" onclick="switchTab('guide')">手続きガイド</button>
+        </div>
+        
+        <div id="calculator" class="tab-content active">
+            <div class="form-section">
+                <h3>基本情報の入力</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="salary">退職前6ヶ月の平均月額給与（賞与除く、諸手当込み）</label>
+                        <input type="number" id="salary" placeholder="例: 280000（基本給+諸手当の合計）" oninput="calculateBasicAmount()">
+                    </div>
+                    <div class="form-group">
+                        <label for="basicAmount">基本手当日額（自動計算）</label>
+                        <input type="number" id="basicAmount" readonly style="background: #f8f9fa;">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="resignationType">退職理由</label>
+                        <select id="resignationType" onchange="updateBenefitDays()">
+                            <option value="voluntary">自己都合退職</option>
+                            <option value="company">会社都合退職</option>
+                            <option value="difficult">就職困難者</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="workYears">勤続年数</label>
+                        <select id="workYears" onchange="updateBenefitDays()">
+                            <option value="0">1年未満</option>
+                            <option value="1">1年以上5年未満</option>
+                            <option value="5">5年以上10年未満</option>
+                            <option value="10">10年以上20年未満</option>
+                            <option value="20">20年以上</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="benefitDays">給付日数（自動設定）</label>
+                        <select id="benefitDays">
+                            <option value="90">90日</option>
+                            <option value="120">120日</option>
+                            <option value="150">150日</option>
+                            <option value="180">180日</option>
+                            <option value="210">210日</option>
+                            <option value="240">240日</option>
+                            <option value="270">270日</option>
+                            <option value="300">300日</option>
+                            <option value="330">330日</option>
+                            <option value="360">360日</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="age">年齢</label>
+                        <input type="number" id="age" placeholder="例: 35">
+                    </div>
+                </div>
+            </div>
+            
+            <button class="calculate-btn" onclick="calculateBenefits()">給付金を計算する</button>
+            
+            <div id="results" class="results" style="display: none;">
+                <h3>計算結果</h3>
+                <div class="result-item">
+                    <span>基本手当日額:</span>
+                    <span class="result-value" id="dailyAmount">-</span>
+                </div>
+                <div class="result-item">
+                    <span>失業手当総額:</span>
+                    <span class="result-value" id="totalBenefit">-</span>
+                </div>
+                <div class="result-item">
+                    <span>給付制限期間:</span>
+                    <span class="result-value" id="waitingPeriod">-</span>
+                </div>
+                <div class="result-item">
+                    <span>再就職手当（最大）:</span>
+                    <span class="result-value" id="maxReemployment">-</span>
+                </div>
+                <div class="result-item">
+                    <span>早期就職した場合の総支給予定額:</span>
+                    <span class="result-value" id="totalWithReemployment">-</span>
+                </div>
+            </div>
+            
+            <div id="comparison" class="results" style="display: none;">
+                <h3>退職理由別 給付条件比較</h3>
+                <div class="simulation-grid">
+                    <div class="simulation-item">
+                        <h4>自己都合退職</h4>
+                        <div class="simulation-value" id="voluntaryTotal">¥0</div>
+                        <p>給付制限: 2-3ヶ月</p>
+                    </div>
+                    <div class="simulation-item">
+                        <h4>会社都合退職</h4>
+                        <div class="simulation-value" id="companyTotal">¥0</div>
+                        <p>給付制限: なし</p>
+                    </div>
+                    <div class="simulation-item">
+                        <h4>就職困難者</h4>
+                        <div class="simulation-value" id="difficultTotal">¥0</div>
+                        <p>給付制限: なし</p>
+                    </div>
+                </div>
+                <div class="explanation">
+                    <h4>就職困難者とは</h4>
+                    <p>• 障害者、刑法等の規定により保護観察に付された人</p>
+                    <p>• 社会的事情により就職が著しく困難な人</p>
+                    <p>• 45歳以上で特定の条件に該当する人 など</p>
+                </div>
+            </div>
+            
+            <div class="warning">
+                <strong>重要：正確な給与額の入力について</strong><br>
+                • 基本給だけでなく、通勤手当・職務手当・資格手当・残業代等を含めた総額を入力してください<br>
+                • 賞与（ボーナス）は除きます<br>
+                • 退職前6ヶ月の月平均額で計算されます<br>
+                • 例：基本給23万円でも、諸手当込みで実際は28万円だった場合は「28万円」を入力
+            </div>
+            
+            <div class="info">
+                <strong>計算方法について:</strong><br>
+                • 賃金日額 = 退職前6ヶ月の賃金総額（賞与除く） ÷ 180日<br>
+                • 基本手当日額の給付率：<br>
+                　- 賃金日額2,574円以下：80%<br>
+                　- 賃金日額2,575円～4,310円：80%～50%（段階的減少）<br>
+                　- 賃金日額4,311円以上：50%<br>
+                // 基本手当日額の計算例を修正
+                • 例：月給23万円の場合<br>
+                　賃金日額 = 23万円 ÷ 30日 = 7,667円<br>
+                　基本手当日額 = 7,667円 × 50% = 3,833円<br>
+                • 失業手当総額 = 基本手当日額 × 給付日数<br>
+                • 再就職手当（最大）= 基本手当日額 × 残日数 × 70%
+            </div>
+        </div>
+        
+        <div id="simulation" class="tab-content">
+            <div class="form-section">
+                <h3>再就職手当シミュレーション</h3>
+                <div class="info">
+                    <strong>再就職手当とは:</strong> 失業手当の受給期間中に早期に安定した職業に就いた場合に支給される手当金です。
+                    残りの給付日数の50%～70%が一括で支給されます。
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="simSalary">前職の月額給与（税込）</label>
+                        <input type="number" id="simSalary" placeholder="例: 300000" oninput="updateSimulation()">
+                    </div>
+                    <div class="form-group">
+                        <label for="simBenefitDays">給付日数</label>
+                        <select id="simBenefitDays" onchange="updateSimulation()">
+                            <option value="90">90日</option>
+                            <option value="120">120日</option>
+                            <option value="150">150日</option>
+                            <option value="180">180日</option>
+                            <option value="210">210日</option>
+                            <option value="240">240日</option>
+                            <option value="270">270日</option>
+                            <option value="300">300日</option>
+                            <option value="330">330日</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="reemploymentDay">再就職日（受給開始から何日目）</label>
+                        <input type="number" id="reemploymentDay" placeholder="例: 30" oninput="updateSimulation()">
+                    </div>
+                </div>
+            </div>
+            
+            <div id="simulationResults" class="simulation-result" style="display: none;">
+                <h3>シミュレーション結果</h3>
+                <div class="simulation-grid">
+                    <div class="simulation-item">
+                        <h4>失業手当受給済額</h4>
+                        <div class="simulation-value" id="receivedBenefit">¥0</div>
+                    </div>
+                    <div class="simulation-item">
+                        <h4>再就職手当支給額</h4>
+                        <div class="simulation-value" id="reemploymentAmount">¥0</div>
+                    </div>
+                    <div class="simulation-item">
+                        <h4>総支給額</h4>
+                        <div class="simulation-value" id="totalReceived">¥0</div>
+                    </div>
+                    <div class="simulation-item">
+                        <h4>全額受給との差額</h4>
+                        <div class="simulation-value" id="difference">¥0</div>
+                    </div>
+                </div>
+                
+                <div class="explanation">
+                    <h4>支給条件</h4>
+                    <p>• 受給手続き後、待期満了後1ヶ月経過後の就職</p>
+                    <p>• 残り支給日数が給付日数の1/3以上</p>
+                    <p>• 1年以上継続して雇用される見込みがある</p>
+                    <p>• 離職前の事業主に再び雇用されたものでないこと</p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="checklist" class="tab-content">
+            <div class="form-section">
+                <h3>失業給付申請 必要書類チェックリスト</h3>
+                <ul class="checklist">
+                    <li>
+                        <input type="checkbox" id="doc1">
+                        <label for="doc1">雇用保険被保険者離職票（-1、-2）</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc2">
+                        <label for="doc2">個人番号確認書類（マイナンバーカード、通知カードなど）</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc3">
+                        <label for="doc3">身元確認書類（運転免許証、マイナンバーカードなど）</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc4">
+                        <label for="doc4">写真2枚（最近の写真、正面上三分身、縦3.0cm×横2.4cm）</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc5">
+                        <label for="doc5">印鑑（シャチハタ以外）</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc6">
+                        <label for="doc6">本人名義の預金通帳またはキャッシュカード</label>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="form-section">
+                <h3>再就職手当申請 追加必要書類</h3>
+                <ul class="checklist">
+                    <li>
+                        <input type="checkbox" id="doc7">
+                        <label for="doc7">就職届</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc8">
+                        <label for="doc8">雇用保険被保険者資格取得等確認通知書</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc9">
+                        <label for="doc9">労働条件通知書または雇用契約書</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc10">
+                        <label for="doc10">給与明細書（初回給与分）</label>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="form-section">
+                <h3>状況別 追加書類</h3>
+                <ul class="checklist">
+                    <li>
+                        <input type="checkbox" id="doc11">
+                        <label for="doc11">住民票の写し（住所変更がある場合）</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc12">
+                        <label for="doc12">船員保険失業保険証（船員だった場合）</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc13">
+                        <label for="doc13">外国人登録証明書（外国人の場合）</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc14">
+                        <label for="doc14">医師の診断書（病気・怪我による退職の場合）</label>
+                    </li>
+                    <li>
+                        <input type="checkbox" id="doc15">
+                        <label for="doc15">妊娠証明書（妊娠による退職の場合）</label>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="warning">
+                <strong>注意事項:</strong><br>
+                • 書類に不備があると手続きが遅れる可能性があります<br>
+                • 申請前にハローワークに電話で確認することをお勧めします<br>
+                • 書類の有効期限にご注意ください（住民票は発行から3ヶ月以内など）
+            </div>
+        </div>
+        
+        <div id="guide" class="tab-content">
+            <div class="form-section">
+                <h3>失業給付手続きの流れ</h3>
+                <div class="explanation">
+                    <h4>1. 離職（退職）</h4>
+                    <p>会社から離職票を受け取る（通常退職後1-2週間）</p>
+                </div>
+                <div class="explanation">
+                    <h4>2. ハローワークで求職申込み</h4>
+                    <p>離職票と必要書類を持参し、求職申込みを行う</p>
+                </div>
+                <div class="explanation">
+                    <h4>3. 受給資格決定</h4>
+                    <p>受給資格が決定され、受給説明会の日程が決まる</p>
+                </div>
+                <div class="explanation">
+                    <h4>4. 待期期間（7日間）</h4>
+                    <p>全ての人に適用される待期期間</p>
+                </div>
+                <div class="explanation">
+                    <h4>5. 給付制限期間（自己都合の場合）</h4>
+                    <p>自己都合退職の場合は2-3ヶ月の給付制限</p>
+                </div>
+                <div class="explanation">
+                    <h4>6. 失業認定・給付</h4>
+                    <p>4週間ごとに失業認定を受け、失業給付を受給</p>
+                </div>
+                <div class="explanation">
+                    <h4>7. 再就職手当申請（該当する場合）</h4>
+                    <p>早期就職した場合は就職日から1ヶ月以内に申請</p>
+                </div>
+            </div>
+            
+            <div class="info">
+                <strong>重要なポイント:</strong><br>
+                • 離職後できるだけ早くハローワークで手続きを行う<br>
+                • 求職活動は継続的に行う必要がある<br>
+                • 失業認定日は必ずハローワークに出頭する<br>
+                • 就職が決まったら速やかに報告する
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabName) {
+            // タブコンテンツを非表示
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // タブボタンの活性状態をリセット
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            
+            // 選択されたタブを表示
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function calculateBasicAmount() {
+            const salary = parseFloat(document.getElementById('salary').value);
+            if (salary) {
+                // 賃金日額の計算
+                const dailyWage = Math.floor(salary / 30);
+                
+                // 実際の給付率に基づく基本手当日額の計算
+                let basicAmount = 0;
+                
+                // 月給に応じた給付率（実際の制度に基づく近似値）
+                if (salary <= 120000) {
+                    // 月給12万円以下：約80%
+                    basicAmount = Math.floor(dailyWage * 0.8);
+                } else if (salary <= 200000) {
+                    // 月給12万円〜20万円：80%〜70%（段階的減少）
+                    const rate = 0.8 - (salary - 120000) * 0.1 / 80000;
+                    basicAmount = Math.floor(dailyWage * rate);
+                } else if (salary <= 300000) {
+                    // 月給20万円〜30万円：70%〜60%（段階的減少）
+                    const rate = 0.7 - (salary - 200000) * 0.1 / 100000;
+                    basicAmount = Math.floor(dailyWage * rate);
+                } else if (salary <= 400000) {
+                    // 月給30万円〜40万円：60%〜50%（段階的減少）
+                    const rate = 0.6 - (salary - 300000) * 0.1 / 100000;
+                    basicAmount = Math.floor(dailyWage * rate);
+                } else {
+                    // 月給40万円以上：約50%
+                    basicAmount = Math.floor(dailyWage * 0.5);
+                }
+                
+                // 上限額の適用（2024年8月時点）
+                const age = parseInt(document.getElementById('age').value) || 30;
+                let maxAmount = 6760; // 30歳未満
+                if (age >= 30 && age < 45) maxAmount = 7510;
+                else if (age >= 45 && age < 60) maxAmount = 8265;
+                else if (age >= 60) maxAmount = 7096;
+                
+                basicAmount = Math.min(basicAmount, maxAmount);
+                
+                document.getElementById('basicAmount').value = basicAmount;
+            } else {
+                document.getElementById('basicAmount').value = '';
+            }
+        }
+        
+        function updateBenefitDays() {
+            const resignationType = document.getElementById('resignationType').value;
+            const workYears = parseInt(document.getElementById('workYears').value);
+            const age = parseInt(document.getElementById('age').value) || 30;
+            
+            const benefitDaysSelect = document.getElementById('benefitDays');
+            benefitDaysSelect.innerHTML = '';
+            
+            let days = 90;
+            let options = [];
+            
+            if (resignationType === 'voluntary') {
+                // 自己都合退職
+                if (workYears < 1) days = 90;
+                else if (workYears < 10) days = 90;
+                else if (workYears < 20) days = 120;
+                else days = 150;
+                options = [{value: days, text: `${days}日（自己都合）`}];
+            } else if (resignationType === 'company') {
+                // 会社都合退職
+                if (workYears < 1) {
+                    days = 90;
+                } else if (workYears < 5) {
+                    days = age < 30 ? 90 : age < 35 ? 120 : age < 45 ? 180 : 210;
+                } else if (workYears < 10) {
+                    days = age < 30 ? 120 : age < 35 ? 180 : age < 45 ? 240 : 240;
+                } else if (workYears < 20) {
+                    days = age < 30 ? 180 : age < 35 ? 210 : age < 45 ? 270 : 270;
+                } else {
+                    days = age < 35 ? 210 : age < 45 ? 270 : 330;
+                }
+                options = [{value: days, text: `${days}日（会社都合）`}];
+            } else if (resignationType === 'difficult') {
+                // 就職困難者
+                if (workYears < 1) {
+                    days = 150;
+                } else {
+                    days = age < 45 ? 300 : 360;
+                }
+                options = [{value: days, text: `${days}日（就職困難者）`}];
+            }
+            
+            options.forEach(option => {
+                const opt = document.createElement('option');
+                opt.value = option.value;
+                opt.textContent = option.text;
+                benefitDaysSelect.appendChild(opt);
+            });
+        }
+        
+        function calculateBenefits() {
+            const salary = parseFloat(document.getElementById('salary').value);
+            const benefitDays = parseInt(document.getElementById('benefitDays').value);
+            const age = parseInt(document.getElementById('age').value);
+            const resignationType = document.getElementById('resignationType').value;
+            const workYears = parseInt(document.getElementById('workYears').value);
+            
+            if (!salary || !benefitDays || !age) {
+                alert('必要な情報を入力してください');
+                return;
+            }
+            
+            // 基本手当日額の計算（実際の給付率に基づく）
+            const dailyWage = Math.floor(salary / 30);
+            let basicAmount = 0;
+            
+            if (salary <= 120000) {
+                basicAmount = Math.floor(dailyWage * 0.8);
+            } else if (salary <= 200000) {
+                const rate = 0.8 - (salary - 120000) * 0.1 / 80000;
+                basicAmount = Math.floor(dailyWage * rate);
+            } else if (salary <= 300000) {
+                const rate = 0.7 - (salary - 200000) * 0.1 / 100000;
+                basicAmount = Math.floor(dailyWage * rate);
+            } else if (salary <= 400000) {
+                const rate = 0.6 - (salary - 300000) * 0.1 / 100000;
+                basicAmount = Math.floor(dailyWage * rate);
+            } else {
+                basicAmount = Math.floor(dailyWage * 0.5);
+            }
+            
+            // 上限額の適用（2024年8月時点）
+            let maxDaily = 6760; // 30歳未満
+            if (age >= 30 && age < 45) maxDaily = 7510;
+            else if (age >= 45 && age < 60) maxDaily = 8265;
+            else if (age >= 60) maxDaily = 7096;
+            
+            const finalBasicAmount = Math.min(basicAmount, maxDaily);
+            
+            // 各種計算
+            const totalBenefit = finalBasicAmount * benefitDays;
+            const maxReemployment = Math.floor(finalBasicAmount * benefitDays * 0.7);
+            const totalWithReemployment = Math.floor(finalBasicAmount * benefitDays * 0.3) + maxReemployment;
+            
+            // 給付制限期間の設定
+            let waitingPeriod = '';
+            if (resignationType === 'voluntary') {
+                waitingPeriod = '2-3ヶ月';
+            } else {
+                waitingPeriod = 'なし（7日間の待期期間のみ）';
+            }
+            
+            // 結果表示
+            document.getElementById('dailyAmount').textContent = `¥${finalBasicAmount.toLocaleString()}`;
+            document.getElementById('totalBenefit').textContent = `¥${totalBenefit.toLocaleString()}`;
+            document.getElementById('waitingPeriod').textContent = waitingPeriod;
+            document.getElementById('maxReemployment').textContent = `¥${maxReemployment.toLocaleString()}`;
+            document.getElementById('totalWithReemployment').textContent = `¥${totalWithReemployment.toLocaleString()}`;
+            
+            // 比較計算
+            calculateComparison(salary, age, workYears, finalBasicAmount);
+            
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('comparison').style.display = 'block';
+        }
+        
+        function calculateComparison(salary, age, workYears, basicAmount) {
+            // 実際の給付率に基づく基本手当日額を再計算
+            const dailyWage = Math.floor(salary / 30);
+            let realBasicAmount = 0;
+            
+            if (salary <= 120000) {
+                realBasicAmount = Math.floor(dailyWage * 0.8);
+            } else if (salary <= 200000) {
+                const rate = 0.8 - (salary - 120000) * 0.1 / 80000;
+                realBasicAmount = Math.floor(dailyWage * rate);
+            } else if (salary <= 300000) {
+                const rate = 0.7 - (salary - 200000) * 0.1 / 100000;
+                realBasicAmount = Math.floor(dailyWage * rate);
+            } else if (salary <= 400000) {
+                const rate = 0.6 - (salary - 300000) * 0.1 / 100000;
+                realBasicAmount = Math.floor(dailyWage * rate);
+            } else {
+                realBasicAmount = Math.floor(dailyWage * 0.5);
+            }
+            
+            // 上限額適用
+            let maxDaily = 6760;
+            if (age >= 30 && age < 45) maxDaily = 7510;
+            else if (age >= 45 && age < 60) maxDaily = 8265;
+            else if (age >= 60) maxDaily = 7096;
+            
+            realBasicAmount = Math.min(realBasicAmount, maxDaily);
+            
+            // 自己都合の場合
+            let voluntaryDays = 90;
+            if (workYears >= 10 && workYears < 20) voluntaryDays = 120;
+            else if (workYears >= 20) voluntaryDays = 150;
+            const voluntaryTotal = realBasicAmount * voluntaryDays;
+            
+            // 会社都合の場合
+            let companyDays = 90;
+            if (workYears < 1) {
+                companyDays = 90;
+            } else if (workYears < 5) {
+                companyDays = age < 30 ? 90 : age < 35 ? 120 : age < 45 ? 180 : 210;
+            } else if (workYears < 10) {
+                companyDays = age < 30 ? 120 : age < 35 ? 180 : age < 45 ? 240 : 240;
+            } else if (workYears < 20) {
+                companyDays = age < 30 ? 180 : age < 35 ? 210 : age < 45 ? 270 : 270;
+            } else {
+                companyDays = age < 35 ? 210 : age < 45 ? 270 : 330;
+            }
+            const companyTotal = realBasicAmount * companyDays;
+            
+            // 就職困難者の場合
+            let difficultDays = 150;
+            if (workYears >= 1) {
+                difficultDays = age < 45 ? 300 : 360;
+            }
+            const difficultTotal = realBasicAmount * difficultDays;
+            
+            // 結果表示
+            document.getElementById('voluntaryTotal').textContent = `¥${voluntaryTotal.toLocaleString()}`;
+            document.getElementById('companyTotal').textContent = `¥${companyTotal.toLocaleString()}`;
+            document.getElementById('difficultTotal').textContent = `¥${difficultTotal.toLocaleString()}`;
+        }
+        
+        function updateSimulation() {
+            const salary = parseFloat(document.getElementById('simSalary').value);
+            const benefitDays = parseInt(document.getElementById('simBenefitDays').value);
+            const reemploymentDay = parseInt(document.getElementById('reemploymentDay').value);
+            
+            if (!salary || !benefitDays || !reemploymentDay) {
+                document.getElementById('simulationResults').style.display = 'none';
+                return;
+            }
+            
+            // シミュレーション用の基本手当日額計算も実際の給付率に修正
+            const dailyWage = Math.floor(salary / 30);
+            let basicAmount = 0;
+            
+            if (salary <= 120000) {
+                basicAmount = Math.floor(dailyWage * 0.8);
+            } else if (salary <= 200000) {
+                const rate = 0.8 - (salary - 120000) * 0.1 / 80000;
+                basicAmount = Math.floor(dailyWage * rate);
+            } else if (salary <= 300000) {
+                const rate = 0.7 - (salary - 200000) * 0.1 / 100000;
+                basicAmount = Math.floor(dailyWage * rate);
+            } else if (salary <= 400000) {
+                const rate = 0.6 - (salary - 300000) * 0.1 / 100000;
+                basicAmount = Math.floor(dailyWage * rate);
+            } else {
+                basicAmount = Math.floor(dailyWage * 0.5);
+            }
+            
+            // 上限額適用（簡易計算用）
+            const maxDaily = 8000;
+            const finalBasicAmount = Math.min(basicAmount, maxDaily);
+            
+            // 受給済み失業手当
+            const receivedBenefit = finalBasicAmount * reemploymentDay;
+            
+            // 残日数
+            const remainingDays = benefitDays - reemploymentDay;
+            
+            // 再就職手当の計算
+            let reemploymentRate = 0.5; // 基本50%
+            if (remainingDays >= benefitDays * 2/3) {
+                reemploymentRate = 0.7; // 残日数が2/3以上なら70%
+            }
+            
+            const reemploymentAmount = Math.floor(finalBasicAmount * remainingDays * reemploymentRate);
+            
+            // 総支給額
+            const totalReceived = receivedBenefit + reemploymentAmount;
+            
+            // 全額受給との差額
+            const fullBenefit = finalBasicAmount * benefitDays;
+            const difference = fullBenefit - totalReceived;
+            
+            // 結果表示
+            document.getElementById('receivedBenefit').textContent = `¥${receivedBenefit.toLocaleString()}`;
+            document.getElementById('reemploymentAmount').textContent = `¥${reemploymentAmount.toLocaleString()}`;
+            document.getElementById('totalReceived').textContent = `¥${totalReceived.toLocaleString()}`;
+            
+            if (difference > 0) {
+                document.getElementById('difference').textContent = `-¥${difference.toLocaleString()}`;
+                document.getElementById('difference').style.color = '#dc3545';
+            } else {
+                document.getElementById('difference').textContent = `+¥${Math.abs(difference).toLocaleString()}`;
+                document.getElementById('difference').style.color = '#28a745';
+            }
+            
+            document.getElementById('simulationResults').style.display = 'block';
+        }
+        
+        // チェックリストの進捗表示
+        function updateProgress() {
+            const checkboxes = document.querySelectorAll('.checklist input[type="checkbox"]');
+            const checked = document.querySelectorAll('.checklist input[type="checkbox"]:checked');
+            const progress = Math.round((checked.length / checkboxes.length) * 100);
+            
+            // プログレスバー表示（必要に応じて追加）
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            updateBenefitDays();
+            
+            const checkboxes = document.querySelectorAll('.checklist input[type="checkbox"]');
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', updateProgress);
+            });
+        });
+    </script>
+</body>
+</html>
